@@ -1,0 +1,246 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "This template creates an Azure Web App with App Service Plan and optional Application Insights"
+  },
+  "parameters": {
+    "webAppName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the web app. Must be globally unique."
+      }
+    },
+    "appServicePlanName": {
+      "type": "string",
+      "defaultValue": "[concat(parameters('webAppName'), '-plan')]",
+      "metadata": {
+        "description": "Name of the App Service Plan"
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Location for all resources"
+      }
+    },
+    "sku": {
+      "type": "string",
+      "defaultValue": "F1",
+      "allowedValues": [
+        "F1",
+        "D1",
+        "B1",
+        "B2",
+        "B3",
+        "S1",
+        "S2",
+        "S3",
+        "P1",
+        "P2",
+        "P3",
+        "P1V2",
+        "P2V2",
+        "P3V2",
+        "P1V3",
+        "P2V3",
+        "P3V3"
+      ],
+      "metadata": {
+        "description": "The SKU of App Service Plan"
+      }
+    },
+    "runtime": {
+      "type": "string",
+      "defaultValue": "DOTNETCORE|8.0",
+      "allowedValues": [
+        "DOTNETCORE|8.0",
+        "DOTNETCORE|6.0",
+        "NODE|18-lts",
+        "NODE|16-lts",
+        "PYTHON|3.11",
+        "PYTHON|3.10",
+        "PYTHON|3.9",
+        "PHP|8.2",
+        "PHP|8.1",
+        "JAVA|11-java11",
+        "JAVA|17-java17"
+      ],
+      "metadata": {
+        "description": "The language stack of the app"
+      }
+    },
+    "enableApplicationInsights": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Application Insights for monitoring"
+      }
+    },
+    "applicationInsightsName": {
+      "type": "string",
+      "defaultValue": "[concat(parameters('webAppName'), '-insights')]",
+      "metadata": {
+        "description": "Name of Application Insights resource"
+      }
+    },
+    "enableHttpsOnly": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Configures a web site to accept only https requests"
+      }
+    },
+    "ftpsState": {
+      "type": "string",
+      "defaultValue": "Disabled",
+      "allowedValues": [
+        "AllAllowed",
+        "FtpsOnly",
+        "Disabled"
+      ],
+      "metadata": {
+        "description": "Set the FTPS state value"
+      }
+    },
+    "enableStorageMount": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable storage account mounting to the web app"
+      }
+    },
+    "storageAccountName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of the storage account for path mapping. Required if enableStorageMount is true."
+      }
+    },
+    "storageAccountResourceGroup": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().name]",
+      "metadata": {
+        "description": "Resource group name where the storage account is located"
+      }
+    },
+    "containerName": {
+      "type": "string",
+      "defaultValue": "libraries",
+      "metadata": {
+        "description": "Name of the blob container to mount"
+      }
+    },
+    "mountPath": {
+      "type": "string",
+      "defaultValue": "/libraries",
+      "metadata": {
+        "description": "Path where the storage will be mounted in the web app"
+      }
+    },
+    "mountName": {
+      "type": "string",
+      "defaultValue": "libraries-mount",
+      "metadata": {
+        "description": "Name for the storage mount configuration"
+      }
+    }
+  },
+  "variables": {
+    "applicationInsightsName": "[parameters('applicationInsightsName')]",
+    "linuxFxVersion": "[parameters('runtime')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Web/serverfarms",
+      "apiVersion": "2022-03-01",
+      "name": "[parameters('appServicePlanName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "[parameters('sku')]"
+      },
+      "kind": "linux",
+      "properties": {
+        "reserved": true
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2022-03-01",
+      "name": "[parameters('webAppName')]",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]"
+      ],
+      "properties": {
+        "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
+        "httpsOnly": "[parameters('enableHttpsOnly')]",
+        "siteConfig": {
+          "linuxFxVersion": "[variables('linuxFxVersion')]",
+          "ftpsState": "[parameters('ftpsState')]",
+          "minTlsVersion": "1.2",
+          "appSettings": [
+            {
+              "name": "WEBSITE_NODE_DEFAULT_VERSION",
+              "value": "~18"
+            },
+            {
+              "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+              "value": "true"
+            }
+          ],
+          "azureStorageAccounts": "[if(parameters('enableStorageMount'), createObject(parameters('mountName'), createObject('type', 'AzureBlob', 'accountName', parameters('storageAccountName'), 'shareName', parameters('containerName'), 'mountPath', parameters('mountPath'), 'accessKey', listKeys(resourceId(parameters('storageAccountResourceGroup'), 'Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2022-09-01').keys[0].value)), createObject())]"
+        }
+      }
+    },
+    {
+      "condition": "[parameters('enableApplicationInsights')]",
+      "type": "Microsoft.Insights/components",
+      "apiVersion": "2020-02-02",
+      "name": "[variables('applicationInsightsName')]",
+      "location": "[parameters('location')]",
+      "kind": "web",
+      "properties": {
+        "Application_Type": "web",
+        "Request_Source": "rest"
+      }
+    },
+    {
+      "condition": "[parameters('enableApplicationInsights')]",
+      "type": "Microsoft.Web/sites/config",
+      "apiVersion": "2022-03-01",
+      "name": "[concat(parameters('webAppName'), '/appsettings')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/sites', parameters('webAppName'))]",
+        "[resourceId('Microsoft.Insights/components', variables('applicationInsightsName'))]"
+      ],
+      "properties": {
+        "APPINSIGHTS_INSTRUMENTATIONKEY": "[if(parameters('enableApplicationInsights'), reference(resourceId('Microsoft.Insights/components', variables('applicationInsightsName'))).InstrumentationKey, '')]",
+        "APPLICATIONINSIGHTS_CONNECTION_STRING": "[if(parameters('enableApplicationInsights'), reference(resourceId('Microsoft.Insights/components', variables('applicationInsightsName'))).ConnectionString, '')]",
+        "ApplicationInsightsAgent_EXTENSION_VERSION": "~3",
+        "WEBSITE_NODE_DEFAULT_VERSION": "~18",
+        "SCM_DO_BUILD_DURING_DEPLOYMENT": "true"
+      }
+    }
+  ],
+  "outputs": {
+    "webAppUrl": {
+      "type": "string",
+      "value": "[concat('https://', reference(resourceId('Microsoft.Web/sites', parameters('webAppName'))).defaultHostName)]"
+    },
+    "webAppName": {
+      "type": "string",
+      "value": "[parameters('webAppName')]"
+    },
+    "appServicePlanName": {
+      "type": "string",
+      "value": "[parameters('appServicePlanName')]"
+    },
+    "applicationInsightsInstrumentationKey": {
+      "condition": "[parameters('enableApplicationInsights')]",
+      "type": "string",
+      "value": "[if(parameters('enableApplicationInsights'), reference(resourceId('Microsoft.Insights/components', variables('applicationInsightsName'))).InstrumentationKey, '')]"
+    }
+  }
+}

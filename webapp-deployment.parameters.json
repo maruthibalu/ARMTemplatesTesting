@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "webAppName": {
+      "value": "mywebapp-12345"
+    },
+    "appServicePlanName": {
+      "value": "mywebapp-plan-12345"
+    },
+    "location": {
+      "value": "East US"
+    },
+    "sku": {
+      "value": "B1"
+    },
+    "runtime": {
+      "value": "DOTNETCORE|8.0"
+    },
+    "enableApplicationInsights": {
+      "value": true
+    },
+    "applicationInsightsName": {
+      "value": "mywebapp-insights-12345"
+    },
+    "enableHttpsOnly": {
+      "value": true
+    },
+    "ftpsState": {
+      "value": "Disabled"
+    },
+    "enableStorageMount": {
+      "value": true
+    },
+    "storageAccountName": {
+      "value": "balatestsa123"
+    },
+    "storageAccountResourceGroup": {
+      "value": "your-resource-group-name"
+    },
+    "containerName": {
+      "value": "libraries"
+    },
+    "mountPath": {
+      "value": "/libraries"
+    },
+    "mountName": {
+      "value": "libraries-mount"
+    }
+  }
+}

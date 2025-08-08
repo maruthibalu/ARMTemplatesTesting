@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "storageAccountName": {
+      "value": "mystorageacct12345"
+    },
+    "location": {
+      "value": "East US"
+    },
+    "storageAccountType": {
+      "value": "Standard_LRS"
+    },
+    "storageAccountKind": {
+      "value": "StorageV2"
+    },
+    "accessTier": {
+      "value": "Hot"
+    },
+    "enableHttpsTrafficOnly": {
+      "value": true
+    },
+    "minimumTlsVersion": {
+      "value": "TLS1_2"
+    },
+    "enableBlobPublicAccess": {
+      "value": false
+    },
+    "enableSharedKeyAccess": {
+      "value": true
+    },
+    "enableVersioning": {
+      "value": false
+    },
+    "enableDeleteRetention": {
+      "value": true
+    },
+    "deleteRetentionDays": {
+      "value": 7
+    },
+    "enableContainerDeleteRetention": {
+      "value": true
+    },
+    "containerDeleteRetentionDays": {
+      "value": 7
+    },
+    "createBlobContainer": {
+      "value": true
+    },
+    "blobContainerName": {
+      "value": "data"
+    },
+    "blobContainerPublicAccess": {
+      "value": "None"
+    },
+    "tags": {
+      "value": {
+        "Environment": "Development",
+        "CreatedBy": "ARM-Template",
+        "Project": "WebApp-Storage"
+      }
+    }
+  }
+}
